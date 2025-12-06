@@ -26,7 +26,7 @@ void terminate(int sig) {
         exit(0);
 }
 
-void sendmsg (char *user, char *target, char *msg) {
+void sendmsg (char *user, char *target, char *msg) { // target and message are already split for this function
 	// TODO:
 	// Send a request to the server to send the message (msg) to the target user (target)
 	// by creating the message structure and writing it to server's FIFO
@@ -40,7 +40,7 @@ void sendmsg (char *user, char *target, char *msg) {
 
 }
 
-void* messageListener(void *arg) {
+void* messageListener(void *arg) { 
 	// TODO:
 	// Read user's own FIFO in an infinite loop for incoming messages
 	// The logic is similar to a server listening to requests
@@ -48,11 +48,21 @@ void* messageListener(void *arg) {
 	// following format
 	// Incoming message from [source]: [message]
 	// put an end of line at the end of the message
+	char * fifoName = (char *) arg;
+	int server = open(fifoName,O_RDONLY);
+	if (server < 0) {
+        pthread_exit(NULL);
+    }
 
+	while (1){
+		struct message messageStructListen;
+		ssize_t n = read(server, &messageStructListen, sizeof(messageStructListen));
+		if (n != sizeof(struct messageStructListen)){
+            continue;
+		}
+		fprint("Incoming message from %s: %s\n", messageStructListen.source, messageStructListen.msg);
 
-
-
-
+	}
 
 	pthread_exit((void*)0);
 }
@@ -102,7 +112,8 @@ int main(int argc, char **argv) {
 
 	char cmd[256];
 	char line2[256];
-	strcpy(line2,line);
+	strcpy(line2,line); //***line 2 is where the rest of the message is, so the first space of line 2 will be the token
+						// that includes the user name. Then the rest of the message is the message to send ***
 	strcpy(cmd,strtok(line," "));
 
 	if (!isAllowed(cmd)) {
@@ -113,25 +124,27 @@ int main(int argc, char **argv) {
 	if (strcmp(cmd,"sendmsg")==0) {
 		// TODO: Create the target user and
 		// the message string and call the sendmsg function
+		struct message messageStructure;
+		char * token;
+		token = strtok(line, " ");
+		strcpy(messageStructure.target, token);
+		// if the user does not specify target user
+		if (messageStructure.target == NULL){
+			printf("sendmsg: you have to specify target user\n");
+			continue;
+		}
 
-		// NOTE: The message itself can contain spaces
-		// If the user types: "sendmsg user1 hello there"
-		// target should be "user1" 
-		// and the message should be "hello there"
+		strcpy(messageStructure.msg, strtok(line, "\n"));
+		// if the user does not specify a message to send 
+		if (messageStructure.msg == NULL){
+			printf("sendmsg: you have to enter a message\n");
+			continue
+		}
 
-		// if no argument is specified, you should print the following
-		// printf("sendmsg: you have to specify target user\n");
-		// if no message is specified, you should print the followingA
- 		// printf("sendmsg: you have to enter a message\n");
+		strcpy(messageStructure.source, uName);
 
-
-
-
-
-
-
-
-
+		// now call the sendmsg function on the variables we found
+		sendmsg(messageStructure.source, messageStructure.target, messageStructure.msg);
 
 		continue;
 	}
