@@ -53,7 +53,7 @@ void* messageListener(void *arg) {
 
 	int server = open(uName,O_RDONLY); // just listening, so read only, uName = global variable
 	if (server < 0) {
-        pthread_exit((void*)0);;
+        pthread_exit((void*)0);
     }
 
 	while (1){

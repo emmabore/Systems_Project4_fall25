@@ -45,7 +45,7 @@ int main() {
 		int targetFIFO;
 		targetFIFO = open(req.target, O_WRONLY);
 		write(targetFIFO,&req,sizeof(struct message));
-		close(targetFIFO);
+		close(targetFIFO); // if stuff starts failing, check this
 
 	}
 	close(server);
