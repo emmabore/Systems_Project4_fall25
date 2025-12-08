@@ -30,12 +30,14 @@ void sendmsg (char *user, char *target, char *msg) { // target and message are a
 	// TODO:
 	// Send a request to the server to send the message (msg) to the target user (target)
 	// by creating the message structure and writing it to server's FIFO
+	int server = open("serverFIFO", O_WRONLY); //check reasoning on name of server here
+	// do we have to check if it didn't open correctly? how to return there?
+	struct message messageSend;
+	strcpy(messageSend.source, user);
+	strcpy(messageSend.target, target);
+	strcpy(messageSend.msg, msg);
 
-
-
-
-
-
+	write(server, &messageSend, sizeof(struct message));
 
 
 }
@@ -48,16 +50,17 @@ void* messageListener(void *arg) {
 	// following format
 	// Incoming message from [source]: [message]
 	// put an end of line at the end of the message
-	char * fifoName = (char *) arg;
-	int server = open(fifoName,O_RDONLY);
+
+	int server = open(uName,O_RDONLY); // just listening, so read only, uName = global variable
 	if (server < 0) {
-        pthread_exit(NULL);
+        pthread_exit((void*)0);;
     }
 
 	while (1){
 		struct message messageStructListen;
-		ssize_t n = read(server, &messageStructListen, sizeof(messageStructListen));
-		if (n != sizeof(struct messageStructListen)){
+		// ssize_t similar to size_t in C++, used because n is comparing with sizeof() function
+		ssize_t n = read(server, &messageStructListen, sizeof(struct message));
+		if (n != sizeof(struct message)){ // do this to check if the 
             continue;
 		}
 		fprint("Incoming message from %s: %s\n", messageStructListen.source, messageStructListen.msg);
@@ -95,9 +98,11 @@ int main(int argc, char **argv) {
 
     // TODO:
     // create the message listener thread
-
-
-
+	pthread_t tid;
+	int threadCreateErr = pthread_create(&tid, NULL, messageListener, NULL);
+	if (threadCreateErr != 0){ // check for error with creating a thread
+		return -1;
+	}
 
 
     while (1) {
@@ -125,16 +130,15 @@ int main(int argc, char **argv) {
 		// TODO: Create the target user and
 		// the message string and call the sendmsg function
 		struct message messageStructure;
-		char * token;
-		token = strtok(line, " ");
+		char * token = strtok(NULL, " ");
 		strcpy(messageStructure.target, token);
 		// if the user does not specify target user
 		if (messageStructure.target == NULL){
 			printf("sendmsg: you have to specify target user\n");
 			continue;
 		}
-
-		strcpy(messageStructure.msg, strtok(line, "\n"));
+		token = strtok(NULL, "\n");
+		strcpy(messageStructure.msg, token);
 		// if the user does not specify a message to send 
 		if (messageStructure.msg == NULL){
 			printf("sendmsg: you have to enter a message\n");
